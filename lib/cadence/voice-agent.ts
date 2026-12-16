@@ -104,7 +104,11 @@ export async function handleAgentWebhook(
     organizationId,
     leadId: call.lead_id,
     type: "cold_call_result",
-    metadata: {
+    sourceModule: "voice-agent",
+    sourceId: callId,
+    actor: { type: "webhook_source" as const, id: "voice-agent" },
+    reason: `Ligacao IA concluida (${payload.status})`,
+    payload: {
       callId,
       status: payload.status,
       qualification: payload.qualification ?? null,

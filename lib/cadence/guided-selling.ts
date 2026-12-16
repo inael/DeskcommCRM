@@ -116,7 +116,7 @@ export async function generateRecommendations(
       id: a.id,
       enrollment_id: a.enrollment_id,
       scheduled_for: a.scheduled_for,
-      cadence_steps: a.cadence_steps as { activity_type: string } | null,
+      cadence_steps: a.cadence_steps as unknown as { activity_type: string } | null,
       cadence_enrollments: a.cadence_enrollments as unknown as { lead_id: string } | null,
     })),
     leadDataMap,
