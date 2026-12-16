@@ -25,10 +25,20 @@ export async function POST(
   const { id: callId } = await params;
   const admin = createAdminClient();
 
-  const result = await summarizeCall(admin, org, callId);
+  const { data: call, error: fetchErr } = await admin
+    .from("voice_calls")
+    .select("transcription, duration_seconds")
+    .eq("id", callId)
+    .eq("organization_id", org)
+    .single();
 
-  if (!result.ok)
-    return fail("internal", result.error, 400, { requestId, headers });
+  if (fetchErr || !call)
+    return fail("not_found", "Ligacao nao encontrada", 404, { requestId, headers });
+
+  if (!call.transcription)
+    return fail("validation", "Ligacao sem transcricao", 400, { requestId, headers });
+
+  const summary = await summarizeCall(admin, org, callId, call.transcription, call.duration_seconds ?? 0);
 
   await audit({
     action: "voz.resumo_gerado",
@@ -37,9 +47,9 @@ export async function POST(
     actorApiTokenId: auth.apiTokenId ?? null,
     resourceType: "voice_call",
     resourceId: callId,
-    metadata: { sentiment: result.data.sentiment },
+    metadata: { sentiment: summary.sentiment },
     requestId,
   });
 
-  return ok(result.data, { requestId, headers });
+  return ok(summary, { requestId, headers });
 }

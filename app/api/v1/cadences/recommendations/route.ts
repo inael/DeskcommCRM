@@ -26,14 +26,14 @@ export async function GET(req: NextRequest) {
     const recommendations = await generateRecommendations(
       admin,
       auth.organizationId,
-      auth.userId,
+      auth.actor.id,
       limit,
     );
 
     await audit({
       action: "cadencia.recommendations_generated",
       actor_type: "user",
-      actor_id: auth.userId,
+      actor_id: auth.actor.id,
       organization_id: auth.organizationId,
       metadata: { count: recommendations.length, limit },
     });
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
       "internal",
       err instanceof Error ? err.message : "Erro ao gerar recomendacoes",
       500,
-      requestId,
+      { requestId },
     );
   }
 }
