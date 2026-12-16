@@ -12,10 +12,11 @@ import {
   WhatsappLogo,
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { CadenceActivityType } from "@/lib/cadence/types";
 import type { SdrActivity } from "../_client";
 
-const ACTIVITY_ICONS: Record<CadenceActivityType, React.ComponentType<{ className?: string; weight?: string }>> = {
+const ACTIVITY_ICONS: Record<CadenceActivityType, PhosphorIcon> = {
   email: EnvelopeSimple,
   phone_call: Phone,
   whatsapp: WhatsappLogo,
