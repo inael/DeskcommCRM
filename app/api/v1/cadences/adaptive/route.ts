@@ -31,9 +31,9 @@ const CreateRuleSchema = z.object({
     "call_no_answer",
     "call_connected",
   ]),
-  condition: z.record(z.unknown()).nullable().optional(),
+  condition: z.record(z.string(), z.unknown()).nullable().optional(),
   action: z.enum(["shorten_interval", "switch_channel", "skip_step", "add_step", "pause"]),
-  action_params: z.record(z.unknown()).optional().default({}),
+  action_params: z.record(z.string(), z.unknown()).optional().default({}),
   priority: z.number().int().min(0).max(100).optional().default(1),
 });
 
