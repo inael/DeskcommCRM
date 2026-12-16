@@ -4,7 +4,7 @@ import { resolveAuthDual } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { calculateDealScore, calculateBulkDealScores } from "@/lib/cadence/deal-scoring";
+import { calculateDealScore, batchCalculateScores } from "@/lib/cadence/deal-scoring";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const admin = createAdminClient();
 
     if (Array.isArray(body.lead_ids)) {
-      const scores = await calculateBulkDealScores(admin, org, body.lead_ids);
+      const scores = await batchCalculateScores(admin, org, body.lead_ids);
 
       await audit({
         action: "cadencia.deal_score_calculated",
@@ -48,7 +48,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const score = await calculateDealScore(admin, org, leadId);
+    const result = await calculateDealScore(admin, org, leadId);
+    if (!result.ok) return fail("internal", result.error, 500, { requestId, headers });
 
     await audit({
       action: "cadencia.deal_score_calculated",
@@ -56,11 +57,11 @@ export async function POST(req: NextRequest) {
       actorUserId,
       resourceType: "cadence",
       resourceId: leadId,
-      metadata: { lead_id: leadId, score: score.score, level: score.level },
+      metadata: { lead_id: leadId, score: result.data.score },
       requestId,
     });
 
-    return ok({ score }, { requestId, headers });
+    return ok({ score: result.data }, { requestId, headers });
   } catch (err) {
     return fail(
       "internal",
