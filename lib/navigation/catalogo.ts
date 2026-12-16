@@ -985,6 +985,29 @@ export const NAV_CATALOG = [
     modulo: "cadencias",
   },
   {
+    href: "/app/sdr",
+    label: "Execução SDR",
+    description: "Fila diária de atividades de prospecção para executar.",
+    icon: "ListChecks",
+    group: "crm",
+    section: "O dia a dia da venda",
+    sidebar: true,
+    minRole: "agent",
+    modulo: "cadencias",
+    capacidade: "cadencias",
+  },
+  {
+    href: "/app/sdr/dashboard",
+    label: "Dashboard SDR",
+    description: "Métricas de desempenho, metas e ranking do time de prospecção.",
+    icon: "ChartLineUp",
+    group: "analise",
+    section: "O que está acontecendo",
+    minRole: "manager",
+    modulo: "cadencias",
+    capacidade: "cadencias",
+  },
+  {
     // Módulo opcional de TABELA (ADR-0002) + chave da empresa: a porta só existe
     // com `hotelaria` instalado E ligado nesta empresa (capacidade `hotelaria`).
     // O painel do dia (T7): quem atende vê quem chega, quem está e quem sai.
