@@ -21,15 +21,15 @@ export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const activityId = url.searchParams.get("activity_id");
-    if (!activityId) return fail("validation", "activity_id obrigatorio", 400, requestId);
+    if (!activityId) return fail("validation", "activity_id obrigatorio", 400, { requestId });
 
     const admin = createAdminClient();
     const summary = await getCallSummary(admin, auth.organizationId, activityId);
 
-    if (!summary) return fail("not_found", "Resumo nao encontrado", 404, requestId);
+    if (!summary) return fail("not_found", "Resumo nao encontrado", 404, { requestId });
     return ok({ summary });
   } catch (err) {
-    return fail("internal", err instanceof Error ? err.message : "Erro", 500, requestId);
+    return fail("internal", err instanceof Error ? err.message : "Erro", 500, { requestId });
   }
 }
 
@@ -47,8 +47,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { activity_id, transcription, duration_seconds } = body;
 
-    if (!activity_id) return fail("validation", "activity_id obrigatorio", 400, requestId);
-    if (!transcription) return fail("validation", "transcription obrigatoria", 400, requestId);
+    if (!activity_id) return fail("validation", "activity_id obrigatorio", 400, { requestId });
+    if (!transcription) return fail("validation", "transcription obrigatoria", 400, { requestId });
 
     const admin = createAdminClient();
     const summary = await summarizeCall(
@@ -61,10 +61,11 @@ export async function POST(req: NextRequest) {
 
     await audit({
       action: "cadencia.call_summarized",
-      actor_type: "user",
-      actor_id: auth.userId,
-      organization_id: auth.organizationId,
+      actorUserId: auth.actor.type === "user" ? auth.actor.id : null,
+      actorApiTokenId: auth.apiTokenId ?? null,
+      organizationId: auth.organizationId,
       metadata: { activity_id, sentiment: summary.sentiment },
+      requestId,
     });
 
     return ok({ summary }, { status: 201 });
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
       "internal",
       err instanceof Error ? err.message : "Erro ao resumir ligacao",
       500,
-      requestId,
+      { requestId },
     );
   }
 }

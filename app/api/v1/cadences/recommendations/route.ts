@@ -32,10 +32,11 @@ export async function GET(req: NextRequest) {
 
     await audit({
       action: "cadencia.recommendations_generated",
-      actor_type: "user",
-      actor_id: auth.actor.id,
-      organization_id: auth.organizationId,
+      actorUserId: auth.actor.type === "user" ? auth.actor.id : null,
+      actorApiTokenId: auth.apiTokenId ?? null,
+      organizationId: auth.organizationId,
       metadata: { count: recommendations.length, limit },
+      requestId,
     });
 
     return ok({ recommendations }, { headers: { "Cache-Control": "no-store" } });

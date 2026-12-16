@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { data, error } = await query;
-    if (error) return fail("internal", error.message, 500, requestId);
+    if (error) return fail("internal", error.message, 500, { requestId });
 
     return ok({ rules: data ?? [] });
   } catch (err) {
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
       "internal",
       err instanceof Error ? err.message : "Erro ao listar regras adaptativas",
       500,
-      requestId,
+      { requestId },
     );
   }
 }
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     if (body.enrollment_id && body.event) {
       const parsed = EvaluateSchema.safeParse(body);
       if (!parsed.success) {
-        return fail("validation", parsed.error.issues[0]?.message ?? "Dados invalidos", 400, requestId);
+        return fail("validation", parsed.error.issues[0]?.message ?? "Dados invalidos", 400, { requestId });
       }
 
       const admin = createAdminClient();
@@ -104,18 +104,19 @@ export async function POST(req: NextRequest) {
         parsed.data.event,
       );
 
-      if (!result.ok) return fail("internal", result.error, 500, requestId);
+      if (!result.ok) return fail("internal", result.error, 500, { requestId });
 
       await audit({
         action: "cadencia.adaptive_rule_triggered",
-        actor_type: "user",
-        actor_id: auth.userId,
-        organization_id: auth.organizationId,
+        actorUserId: auth.actor.type === "user" ? auth.actor.id : null,
+        actorApiTokenId: auth.apiTokenId ?? null,
+        organizationId: auth.organizationId,
         metadata: {
           enrollment_id: parsed.data.enrollment_id,
           event: parsed.data.event,
           actions_executed: result.actionsExecuted,
         },
+        requestId,
       });
 
       return ok({ actions_executed: result.actionsExecuted });
@@ -123,7 +124,7 @@ export async function POST(req: NextRequest) {
 
     const parsed = CreateRuleSchema.safeParse(body);
     if (!parsed.success) {
-      return fail("validation", parsed.error.issues[0]?.message ?? "Dados invalidos", 400, requestId);
+      return fail("validation", parsed.error.issues[0]?.message ?? "Dados invalidos", 400, { requestId });
     }
 
     const admin = createAdminClient();
@@ -136,14 +137,15 @@ export async function POST(req: NextRequest) {
       .select()
       .single();
 
-    if (error) return fail("internal", error.message, 500, requestId);
+    if (error) return fail("internal", error.message, 500, { requestId });
 
     await audit({
       action: "cadencia.adaptive_rule_triggered",
-      actor_type: "user",
-      actor_id: auth.userId,
-      organization_id: auth.organizationId,
+      actorUserId: auth.actor.type === "user" ? auth.actor.id : null,
+      actorApiTokenId: auth.apiTokenId ?? null,
+      organizationId: auth.organizationId,
       metadata: { rule_id: data.id, action: "created" },
+      requestId,
     });
 
     return ok({ rule: data }, { status: 201 });
@@ -152,7 +154,7 @@ export async function POST(req: NextRequest) {
       "internal",
       err instanceof Error ? err.message : "Erro ao processar regra adaptativa",
       500,
-      requestId,
+      { requestId },
     );
   }
 }
